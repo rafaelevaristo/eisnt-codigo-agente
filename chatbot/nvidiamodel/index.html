@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot OpenRouter</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f5f5f7;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #chat {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .msg {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            line-height: 1.5;
+        }
+
+        .user {
+            align-self: flex-end;
+            background: #0071e3;
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot {
+            align-self: flex-start;
+            background: #ffffff;
+            color: #1d1d1f;
+            border: 1px solid #d2d2d7;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .typing {
+            font-style: italic;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        #form {
+            padding: 12px 16px;
+            background: #f5f5f7;
+            border-top: 1px solid #d2d2d7;
+            display: flex;
+            gap: 8px;
+        }
+
+        #input {
+            flex: 1;
+            min-height: 44px;
+            padding: 10px 14px;
+            border: 1px solid #d2d2d7;
+            border-radius: 22px;
+            font-size: 15px;
+            outline: none;
+            resize: none;
+        }
+
+        #input:focus {
+            border-color: #0071e3;
+        }
+
+        button {
+            min-height: 44px;
+            padding: 0 22px;
+            border: none;
+            border-radius: 22px;
+            background: #0071e3;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="warning">
+        ⚠️ Atenção: sua API Key ficará exposta no código desta página. Use apenas para testes locais. Nunca use este
+        arquivo em produção sem um backend intermediário.
+    </div>
+
+    <div id="chat">
+        <div class="msg bot">Olá! Sou um chatbot conectado à OpenRouter. Como posso ajudar?</div>
+    </div>
+
+    <form id="form">
+        <textarea id="input" placeholder="Digite sua mensagem..." rows="1"></textarea>
+        <button type="submit" id="btn">Enviar</button>
+    </form>
+
+    <script>
+        // ⚠️ COLE SUA CHAVE DA OPENROUTER AQUI
+        const API_KEY = "xxx";
+        const MODEL = "openrouter/auto"; // altere para um modelo específico se quiser
+
+        const chat = document.getElementById("chat");
+        const form = document.getElementById("form");
+        const input = document.getElementById("input");
+        const btn = document.getElementById("btn");
+
+        const historico = [
+            { role: "system", content: "Você é um assistente útil e responde em portugues de portugal." }
+        ];
+
+        function adicionarMensagem(texto, classe) {
+            const div = document.createElement("div");
+            div.className = "msg " + classe;
+            div.textContent = texto;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+            return div;
+        }
+
+        async function enviarMensagem(e) {
+            e.preventDefault();
+            const texto = input.value.trim();
+            if (!texto) return;
+
+            adicionarMensagem(texto, "user");
+            input.value = "";
+            input.style.height = "auto";
+
+            const digitar = adicionarMensagem("...", "bot typing");
+            btn.disabled = true;
+
+            historico.push({ role: "user", content: texto });
+
+            try {
+                const resposta = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${API_KEY}`,
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": window.location.origin,
+                        "X-Title": "Chatbot HTML Simples"
+                    },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: historico,
+                        temperature: 0.7
+                    })
+                });
+
+                digitar.remove();
+
+                if (!resposta.ok) {
+                    const erroTexto = await resposta.text();
+                    throw new Error(`Erro ${resposta.status}: ${erroTexto}`);
+                }
+
+                const dados = await resposta.json();
+                const conteudo = dados.choices[0].message.content;
+
+                historico.push({ role: "assistant", content: conteudo });
+                adicionarMensagem(conteudo, "bot");
+
+            } catch (err) {
+                digitar.remove();
+                const erro = document.createElement("div");
+                erro.className = "msg bot";
+                erro.style.color = "#d32f2f";
+                erro.textContent = "Erro: " + err.message;
+                chat.appendChild(erro);
+                chat.scrollTop = chat.scrollHeight;
+            } finally {
+                btn.disabled = false;
+                input.focus();
+            }
+        }
+
+        input.addEventListener("input", () => {
+            input.style.height = "auto";
+            input.style.height = input.scrollHeight + "px";
+        });
+
+        form.addEventListener("submit", enviarMensagem);
+    </script>
+
+</body>
+
+</html>
