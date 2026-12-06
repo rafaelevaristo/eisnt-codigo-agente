@@ -1,218 +1,362 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chatbot OpenRouter</title>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        :root {
+            --bg: #f6f6f4; --panel: #ffffff; --text: #1f2328; --muted: #6b7280;
+            --border: #dcdcd6; --accent: #3d5a80; --accent-text: #fff;
+            --user: #3d5a80; --code: #eeeeea; --danger: #b3261e;
         }
-
+        [data-theme="dark"] {
+            --bg: #16181c; --panel: #1f2227; --text: #e4e6ea; --muted: #8b929c;
+            --border: #333840; --accent: #7a9cc6; --accent-text: #101214;
+            --user: #35507a; --code: #2a2e35; --danger: #f2877f;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background: #f5f5f7;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
+            background: var(--bg); color: var(--text); height: 100vh;
+            display: flex; flex-direction: column;
         }
-
-        #chat {
-            flex: 1;
-            overflow-y: auto;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
+        header {
+            display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+            background: var(--panel); border-bottom: 1px solid var(--border);
         }
-
-        .msg {
-            max-width: 80%;
-            padding: 10px 14px;
-            border-radius: 16px;
-            line-height: 1.5;
-        }
-
-        .user {
-            align-self: flex-end;
-            background: #0071e3;
-            color: #fff;
-            border-bottom-right-radius: 4px;
-        }
-
-        .bot {
-            align-self: flex-start;
-            background: #ffffff;
-            color: #1d1d1f;
-            border: 1px solid #d2d2d7;
-            border-bottom-left-radius: 4px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-        }
-
-        .typing {
-            font-style: italic;
-            color: #666;
-            font-size: 0.9rem;
-        }
-
-        #form {
-            padding: 12px 16px;
-            background: #f5f5f7;
-            border-top: 1px solid #d2d2d7;
-            display: flex;
-            gap: 8px;
-        }
-
-        #input {
-            flex: 1;
-            min-height: 44px;
-            padding: 10px 14px;
-            border: 1px solid #d2d2d7;
-            border-radius: 22px;
-            font-size: 15px;
-            outline: none;
-            resize: none;
-        }
-
-        #input:focus {
-            border-color: #0071e3;
-        }
-
+        header h1 { font-size: 1rem; font-weight: 600; flex: 1; }
         button {
-            min-height: 44px;
-            padding: 0 22px;
-            border: none;
-            border-radius: 22px;
-            background: #0071e3;
-            color: #fff;
-            font-weight: 600;
-            cursor: pointer;
+            min-height: 36px; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px;
+            background: var(--panel); color: var(--text); font-size: 14px; cursor: pointer;
         }
-
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
+        button:hover { border-color: var(--accent); }
+        button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+        button.danger { color: var(--danger); }
+        button:disabled { opacity: .5; cursor: not-allowed; }
+        #chat {
+            flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 12px;
+            max-width: 860px; width: 100%; margin: 0 auto;
         }
-
-        .warning {
-            background: #fff3cd;
-            color: #856404;
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-size: 13px;
-            text-align: center;
-            margin-bottom: 12px;
+        .msg { max-width: 85%; padding: 10px 14px; border-radius: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+        .user { align-self: flex-end; background: var(--user); color: #fff; white-space: pre-wrap; }
+        .bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+        .bot p { margin: 0 0 .6em; } .bot > :last-child { margin-bottom: 0; }
+        .bot ul, .bot ol { margin: 0 0 .6em 1.4em; }
+        .bot h1, .bot h2, .bot h3, .bot h4 { margin: .6em 0 .3em; font-size: 1.05em; }
+        .bot code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+        .bot pre { background: var(--code); padding: 10px; border-radius: 8px; overflow-x: auto; margin-bottom: .6em; }
+        .bot pre code { padding: 0; background: none; }
+        .bot blockquote { border-left: 3px solid var(--border); padding-left: 10px; color: var(--muted); margin-bottom: .6em; }
+        .bot a { color: var(--accent); }
+        .typing { font-style: italic; color: var(--muted); }
+        .err { color: var(--danger); }
+        #form {
+            padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--border);
+            display: flex; gap: 8px;
         }
+        #form .inner { max-width: 860px; width: 100%; margin: 0 auto; display: flex; gap: 8px; }
+        #input {
+            flex: 1; min-height: 40px; max-height: 160px; padding: 9px 12px; border: 1px solid var(--border);
+            border-radius: 8px; font: inherit; font-size: 15px; outline: none; resize: none;
+            background: var(--bg); color: var(--text);
+        }
+        #input:focus { border-color: var(--accent); }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; z-index: 10; }
+        .overlay.open { display: block; }
+        .drawer {
+            position: fixed; top: 0; right: 0; height: 100%; width: min(420px, 100%); background: var(--panel);
+            border-left: 1px solid var(--border); padding: 18px; overflow-y: auto; z-index: 11;
+            transform: translateX(100%); transition: transform .2s;
+        }
+        .drawer.open { transform: none; }
+        .drawer h2 { font-size: 1.05rem; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+        label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 5px; }
+        .drawer input[type=text], .drawer input[type=password], .drawer select, .drawer textarea {
+            width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+            background: var(--bg); color: var(--text); font: inherit; font-size: 14px;
+        }
+        .drawer textarea { min-height: 110px; resize: vertical; }
+        .check { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
+        .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+        .row { display: flex; gap: 8px; margin-top: 18px; }
+        .item { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+        .item.active { border-color: var(--accent); }
+        .item .t { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .item .d { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
+        .item button { min-height: 30px; padding: 0 12px; font-size: 13px; }
+        .item .row { margin-top: 0; }
     </style>
 </head>
 
 <body>
+    <header>
+        <h1>Chatbot</h1>
+        <button id="newBtn" class="primary">+ Novo chat</button>
+        <button id="histBtn">Histórico</button>
+        <button id="setBtn">Configurações</button>
+    </header>
 
-    <div class="warning">
-        ⚠️ Atenção: sua API Key ficará exposta no código desta página. Use apenas para testes locais. Nunca use este
-        arquivo em produção sem um backend intermediário.
-    </div>
-
-    <div id="chat">
-        <div class="msg bot">Olá! Sou um chatbot conectado à OpenRouter. Como posso ajudar?</div>
-    </div>
+    <div id="chat"></div>
 
     <form id="form">
-        <textarea id="input" placeholder="Digite sua mensagem..." rows="1"></textarea>
-        <button type="submit" id="btn">Enviar</button>
+        <div class="inner">
+            <textarea id="input" placeholder="Escreva a sua mensagem… (Enter envia, Shift+Enter nova linha)" rows="1"></textarea>
+            <button type="submit" id="btn" class="primary">Enviar</button>
+        </div>
     </form>
 
+    <div class="overlay" id="overlay"></div>
+
+    <aside class="drawer" id="histPanel">
+        <h2>Histórico <button id="histClose">Fechar</button></h2>
+        <div id="histList"></div>
+    </aside>
+
+    <aside class="drawer" id="setPanel">
+        <h2>Configurações <button id="setClose">Fechar</button></h2>
+
+        <label for="sApiKey">API Key (OpenRouter)</label>
+        <input type="password" id="sApiKey" placeholder="sk-or-..." autocomplete="off">
+        <div class="hint">Guardada apenas no armazenamento local deste browser.</div>
+
+        <label for="sModel">Modelo</label>
+        <input type="text" id="sModel" placeholder="openrouter/auto">
+        <div class="hint">Por defeito: openrouter/auto</div>
+
+        <label for="sPrompt">Prompt inicial (sistema)</label>
+        <textarea id="sPrompt"></textarea>
+        <div class="hint">Aplica-se a cada novo chat.</div>
+
+        <label for="sTheme">Tema</label>
+        <select id="sTheme">
+            <option value="light">Claro</option>
+            <option value="dark">Escuro</option>
+        </select>
+
+        <label class="check"><input type="checkbox" id="sNotify"> Notificações do sistema quando o browser não tem foco</label>
+
+        <div class="row">
+            <button class="primary" id="sSave">Guardar</button>
+            <button id="sReset">Repor valores por defeito</button>
+        </div>
+    </aside>
+
     <script>
-        // ⚠️ COLE SUA CHAVE DA OPENROUTER AQUI
-        const API_KEY = "xxx";
-        const MODEL = "openrouter/auto"; // altere para um modelo específico se quiser
+        const DEF = {
+            apiKey: "",
+            model: "openrouter/auto",
+            prompt: "Você é um assistente útil e responde em portugues de portugal.",
+            theme: "light",
+            notify: false
+        };
+        const $ = id => document.getElementById(id);
+        const chatEl = $("chat"), input = $("input"), btn = $("btn");
 
-        const chat = document.getElementById("chat");
-        const form = document.getElementById("form");
-        const input = document.getElementById("input");
-        const btn = document.getElementById("btn");
+        let settings = Object.assign({}, DEF, JSON.parse(localStorage.getItem("settings") || "{}"));
+        let convs = JSON.parse(localStorage.getItem("conversas") || "[]");
+        let current = null;
 
-        const historico = [
-            { role: "system", content: "Você é um assistente útil e responde em portugues de portugal." }
-        ];
+        const saveSettings = () => localStorage.setItem("settings", JSON.stringify(settings));
+        const saveConvs = () => localStorage.setItem("conversas", JSON.stringify(convs));
+        const applyTheme = () => document.documentElement.setAttribute("data-theme", settings.theme);
 
-        function adicionarMensagem(texto, classe) {
-            const div = document.createElement("div");
-            div.className = "msg " + classe;
-            div.textContent = texto;
-            chat.appendChild(div);
-            chat.scrollTop = chat.scrollHeight;
-            return div;
+        // ---------- Markdown ----------
+        function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+        function inline(s) {
+            const codes = [];
+            s = esc(s).replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+            s = s.replace(/\*\*(.+?)\*\*|__(.+?)__/g, (_, a, b) => "<strong>" + (a || b) + "</strong>")
+                 .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, "$1<em>$2</em>")
+                 .replace(/~~(.+?)~~/g, "<del>$1</del>")
+                 .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+            return s.replace(/\u0000(\d+)\u0000/g, (_, i) => "<code>" + codes[i] + "</code>");
+        }
+        function md(text) {
+            const lines = text.replace(/\r/g, "").split("\n");
+            let out = "", i = 0;
+            while (i < lines.length) {
+                const l = lines[i];
+                if (/^```/.test(l)) {
+                    const buf = []; i++;
+                    while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+                    i++;
+                    out += "<pre><code>" + esc(buf.join("\n")) + "</code></pre>";
+                } else if (/^(#{1,4})\s+/.test(l)) {
+                    const n = l.match(/^#+/)[0].length;
+                    out += `<h${n}>${inline(l.replace(/^#+\s+/, ""))}</h${n}>`; i++;
+                } else if (/^\s*([-*+])\s+/.test(l) || /^\s*\d+[.)]\s+/.test(l)) {
+                    const ord = /^\s*\d+[.)]\s+/.test(l), re = ord ? /^\s*\d+[.)]\s+/ : /^\s*[-*+]\s+/;
+                    out += ord ? "<ol>" : "<ul>";
+                    while (i < lines.length && re.test(lines[i])) out += "<li>" + inline(lines[i++].replace(re, "")) + "</li>";
+                    out += ord ? "</ol>" : "</ul>";
+                } else if (/^>\s?/.test(l)) {
+                    const buf = [];
+                    while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ""));
+                    out += "<blockquote>" + inline(buf.join("\n")).replace(/\n/g, "<br>") + "</blockquote>";
+                } else if (/^\s*(---|\*\*\*)\s*$/.test(l)) { out += "<hr>"; i++; }
+                else if (!l.trim()) i++;
+                else {
+                    const buf = [];
+                    while (i < lines.length && lines[i].trim() && !/^(```|#{1,4}\s|>|\s*([-*+]|\d+[.)])\s)/.test(lines[i])) buf.push(lines[i++]);
+                    out += "<p>" + buf.map(inline).join("<br>") + "</p>";
+                }
+            }
+            return out;
         }
 
-        async function enviarMensagem(e) {
+        // ---------- Chat ----------
+        function addMsg(text, cls, raw) {
+            const div = document.createElement("div");
+            div.className = "msg " + cls;
+            if (cls.includes("bot") && !raw) div.innerHTML = md(text); else div.textContent = text;
+            chatEl.appendChild(div);
+            chatEl.scrollTop = chatEl.scrollHeight;
+            return div;
+        }
+        function render() {
+            chatEl.innerHTML = "";
+            if (!current || current.messages.length === 0)
+                addMsg("Olá! Como posso ajudar?", "bot");
+            else current.messages.forEach(m => addMsg(m.content, m.role === "user" ? "user" : "bot"));
+        }
+        function newChat() {
+            current = { id: Date.now().toString(), title: "Nova conversa", created: Date.now(), messages: [] };
+            render(); input.focus();
+        }
+        function persist() {
+            if (!convs.includes(current)) convs.unshift(current);
+            saveConvs();
+        }
+
+        function notify(body) {
+            if (!settings.notify || !document.hidden || !("Notification" in window) || Notification.permission !== "granted") return;
+            const n = new Notification("Nova resposta do chatbot", { body: body.slice(0, 140) });
+            n.onclick = () => { window.focus(); n.close(); };
+        }
+
+        async function send(e) {
             e.preventDefault();
             const texto = input.value.trim();
             if (!texto) return;
-
-            adicionarMensagem(texto, "user");
-            input.value = "";
-            input.style.height = "auto";
-
-            const digitar = adicionarMensagem("...", "bot typing");
+            if (!settings.apiKey) {
+                addMsg("Defina a API Key em Configurações.", "bot err", true);
+                openPanel("setPanel"); return;
+            }
+            if (!current) newChat();
+            if (current.messages.length === 0) { chatEl.innerHTML = ""; current.title = texto.slice(0, 50); }
+            current.messages.push({ role: "user", content: texto });
+            persist();
+            addMsg(texto, "user");
+            input.value = ""; input.style.height = "auto";
+            const typing = addMsg("...", "bot typing", true);
             btn.disabled = true;
-
-            historico.push({ role: "user", content: texto });
-
+            const chatRef = current;
             try {
-                const resposta = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
                     method: "POST",
                     headers: {
-                        "Authorization": `Bearer ${API_KEY}`,
+                        "Authorization": `Bearer ${settings.apiKey}`,
                         "Content-Type": "application/json",
                         "HTTP-Referer": window.location.origin,
                         "X-Title": "Chatbot HTML Simples"
                     },
                     body: JSON.stringify({
-                        model: MODEL,
-                        messages: historico,
+                        model: settings.model || DEF.model,
+                        messages: [{ role: "system", content: settings.prompt }, ...chatRef.messages],
                         temperature: 0.7
                     })
                 });
-
-                digitar.remove();
-
-                if (!resposta.ok) {
-                    const erroTexto = await resposta.text();
-                    throw new Error(`Erro ${resposta.status}: ${erroTexto}`);
-                }
-
-                const dados = await resposta.json();
+                if (!r.ok) throw new Error(`Erro ${r.status}: ${await r.text()}`);
+                const dados = await r.json();
                 const conteudo = dados.choices[0].message.content;
-
-                historico.push({ role: "assistant", content: conteudo });
-                adicionarMensagem(conteudo, "bot");
-
+                chatRef.messages.push({ role: "assistant", content: conteudo });
+                saveConvs();
+                typing.remove();
+                if (current === chatRef) addMsg(conteudo, "bot");
+                notify(conteudo);
             } catch (err) {
-                digitar.remove();
-                const erro = document.createElement("div");
-                erro.className = "msg bot";
-                erro.style.color = "#d32f2f";
-                erro.textContent = "Erro: " + err.message;
-                chat.appendChild(erro);
-                chat.scrollTop = chat.scrollHeight;
+                typing.remove();
+                addMsg("Erro: " + err.message, "bot err", true);
+                notify("Ocorreu um erro.");
             } finally {
-                btn.disabled = false;
-                input.focus();
+                btn.disabled = false; input.focus();
             }
         }
 
+        // ---------- Painéis ----------
+        function openPanel(id) {
+            closePanels();
+            if (id === "histPanel") renderHist();
+            if (id === "setPanel") loadSettingsForm();
+            $(id).classList.add("open"); $("overlay").classList.add("open");
+        }
+        function closePanels() {
+            document.querySelectorAll(".drawer").forEach(d => d.classList.remove("open"));
+            $("overlay").classList.remove("open");
+        }
+        function renderHist() {
+            const list = $("histList"); list.innerHTML = "";
+            if (!convs.length) { list.innerHTML = '<div class="hint">Sem conversas guardadas.</div>'; return; }
+            convs.forEach(c => {
+                const d = document.createElement("div");
+                d.className = "item" + (current && current.id === c.id ? " active" : "");
+                d.innerHTML = '<div class="t"></div><div class="d"></div><div class="row"><button class="primary">Retomar</button><button class="danger">Apagar</button></div>';
+                d.querySelector(".t").textContent = c.title;
+                d.querySelector(".d").textContent = new Date(c.created).toLocaleString("pt-PT") + " · " + c.messages.length + " mensagens";
+                d.querySelector(".primary").onclick = () => { current = c; render(); closePanels(); };
+                d.querySelector(".danger").onclick = () => {
+                    if (!confirm("Apagar esta conversa?")) return;
+                    convs = convs.filter(x => x !== c); saveConvs();
+                    if (current === c) newChat();
+                    renderHist();
+                };
+                list.appendChild(d);
+            });
+        }
+        function loadSettingsForm() {
+            $("sApiKey").value = settings.apiKey; $("sModel").value = settings.model;
+            $("sPrompt").value = settings.prompt; $("sTheme").value = settings.theme;
+            $("sNotify").checked = settings.notify;
+        }
+
+        $("sSave").onclick = async () => {
+            settings.apiKey = $("sApiKey").value.trim();
+            settings.model = $("sModel").value.trim() || DEF.model;
+            settings.prompt = $("sPrompt").value.trim() || DEF.prompt;
+            settings.theme = $("sTheme").value;
+            settings.notify = $("sNotify").checked;
+            if (settings.notify) {
+                if (!("Notification" in window)) { alert("Este browser não suporta notificações."); settings.notify = false; }
+                else if (Notification.permission !== "granted") {
+                    const p = await Notification.requestPermission();
+                    if (p !== "granted") { alert("Permissão de notificações negada."); settings.notify = false; }
+                }
+            }
+            saveSettings(); applyTheme(); loadSettingsForm(); closePanels();
+        };
+        $("sReset").onclick = () => {
+            const key = settings.apiKey;
+            settings = Object.assign({}, DEF, { apiKey: key });
+            saveSettings(); applyTheme(); loadSettingsForm();
+        };
+        $("newBtn").onclick = newChat;
+        $("histBtn").onclick = () => openPanel("histPanel");
+        $("setBtn").onclick = () => openPanel("setPanel");
+        $("histClose").onclick = $("setClose").onclick = $("overlay").onclick = closePanels;
+
         input.addEventListener("input", () => {
-            input.style.height = "auto";
-            input.style.height = input.scrollHeight + "px";
+            input.style.height = "auto"; input.style.height = input.scrollHeight + "px";
         });
+        input.addEventListener("keydown", e => {
+            if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); }
+        });
+        $("form").addEventListener("submit", send);
 
-        form.addEventListener("submit", enviarMensagem);
+        applyTheme();
+        newChat();
     </script>
-
 </body>
 
 </html>
